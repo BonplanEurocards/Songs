@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Studio Production Express - Final</title>
+    <style>
+        body { background: #0a0a0a; color: #fff; font-family: 'Arial', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .studio-container { background: #151515; border: 2px solid #00ff88; padding: 30px; border-radius: 25px; width: 90%; max-width: 500px; box-shadow: 0 0 30px rgba(0,255,136,0.2); text-align: center; }
+        .section { background: #222; margin: 15px 0; padding: 20px; border-radius: 15px; border: 1px solid #333; }
+        .btn { background: #00ff88; color: #000; border: none; padding: 12px 20px; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
+        .btn-record { background: #ff3e3e; color: white; }
+        .btn-record.active { animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+        input[type="range"] { width: 100%; accent-color: #00ff88; }
+        label { font-size: 0.8em; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        audio { width: 100%; margin-top: 15px; }
+        #speedVal { color: #00ff88; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+
+<div class="studio-container">
+    <h2 style="color: #00ff88; margin-top: 0;">PROD EXPRESS AI</h2>
+    
+    <div class="section">
+        <label>1. Fichier Source (Audio/Vidéo)</label>
+        <input type="file" id="audioInput" accept="audio/*,video/*" style="display:none">
+        <button class="btn" onclick="document.getElementById('audioInput').click()">CHARGER MON SON</button>
+    </div>
+
+    <div id="controls" style="display:none">
+        <div class="section">
+            <label>2. Vitesse de traitement : <span id="speedVal">1.0</span>x</label>
+            <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.1" value="1.0">
+            <button class="btn" style="background:#444; color:white; font-size:0.7em;" onclick="resetSpeed()">RETOUR VITESSE NORMALE</button>
+        </div>
+
+        <div class="section">
+            <label>3. Préécoute du mixage</label>
+            <audio id="player" controls></audio>
+        </div>
+
+        <div class="section">
+            <label>4. Générer le fichier final</label>
+            <p style="font-size:0.7em; color:#bbb;">Cliquez sur "DÉMARRER" puis faites "PLAY" sur le lecteur au-dessus. Cliquez sur "STOP" pour télécharger.</p>
+            <button id="recordBtn" class="btn btn-record">DÉMARRER L'ENREGISTREMENT</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const audioInput = document.getElementById('audioInput');
+    const player = document.getElementById('player');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedVal = document.getElementById('speedVal');
+    const recordBtn = document.getElementById('recordBtn');
+    const controls = document.getElementById('controls');
+
+    let mediaRecorder;
+    let audioChunks = [];
+
+    // Chargement du fichier
+    audioInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            player.src = URL.createObjectURL(file);
+            controls.style.display = 'block';
+        }
+    };
+
+    // Changement de vitesse
+    speedSlider.oninput = () => {
+        player.playbackRate = speedSlider.value;
+        speedVal.innerText = speedSlider.value;
+    };
+
+    function resetSpeed() {
+        speedSlider.value = 1.0;
+        player.playbackRate = 1.0;
+        speedVal.innerText = "1.0";
+    }
+
+    // Système d'enregistrement du rendu (Vitesse + Audio)
+    recordBtn.onclick = () => {
+        if (recordBtn.innerText === "DÉMARRER L'ENREGISTREMENT") {
+            const stream = player.captureStream ? player.captureStream() : player.mozCaptureStream();
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks = [];
+
+            mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(audioChunks, { type: 'audio/mp3' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = "Mon_Son_Studio_Express.mp3";
+                a.click();
+            };
+
+            mediaRecorder.start();
+            recordBtn.innerText = "ARRÊTER ET TÉLÉCHARGER";
+            recordBtn.classList.add('active');
+        } else {
+            mediaRecorder.stop();
+            recordBtn.innerText = "DÉMARRER L'ENREGISTREMENT";
+            recordBtn.classList.remove('active');
+        }
+    };
+</script>
+
+</body>
+</html>
